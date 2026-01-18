@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>護理助手 FINAL</title>
+<style>
+:root { --deep-pink: #D81B60; --mid-pink: #F06292; --light-pink: #FCE4EC; --text: #4A4A4A; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+body { font-family: -apple-system, sans-serif; background: #FFF5F7; color: var(--text); margin: 0; padding-top: 110px; padding-bottom: 50px; }
+
+nav { position: fixed; top: 0; left: 0; width: 100%; background: white; border-bottom: 3px solid var(--deep-pink); z-index: 1000; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+.nav-scroll { display: flex; overflow-x: auto; padding: 12px; gap: 8px; }
+.nav-scroll a { background: var(--mid-pink); color: white; padding: 8px 16px; border-radius: 20px; text-decoration: none; white-space: nowrap; font-size: 13px; font-weight: bold; }
+
+.container { max-width: 500px; margin: auto; padding: 0 16px; }
+.card { background: white; padding: 20px; border-radius: 18px; margin-bottom: 15px; border: 1px solid var(--light-pink); box-shadow: 0 4px 12px rgba(216,27,96,0.08); scroll-margin-top: 120px; }
+h2 { margin: 0 0 15px 0; font-size: 1.1rem; color: var(--deep-pink); border-left: 5px solid var(--deep-pink); padding-left: 10px; }
+
+label { display: block; font-size: 12px; color: #888; margin: 10px 0 5px; font-weight: bold; }
+select, input { width: 100%; padding: 12px; border: 1.5px solid var(--light-pink); border-radius: 10px; font-size: 16px; background: white; outline: none; }
+
+.flex-row { display: flex; gap: 10px; width: 100%; margin-bottom: 5px; }
+.flex-item { flex: 1; min-width: 0; }
+
+.result-box { margin-top: 15px; padding: 15px; background: var(--light-pink); border-radius: 12px; color: var(--deep-pink); font-weight: bold; line-height: 1.6; min-height: 50px; }
+
+.calc-btn { width: 100%; margin-top: 10px; padding: 12px; border: none; background: var(--deep-pink); color: white; border-radius: 10px; font-size: 15px; font-weight: bold; }
+.reset-btn { width: 100%; margin-top: 5px; padding: 8px; border: 1px solid #ddd; background: #f9f9f9; color: #888; border-radius: 10px; font-size: 12px; }
+</style>
+</head>
+<body>
+
+<nav>
+<div class="nav-scroll">
+<a href="#burn">🔥 燒燙傷</a>
+<a href="#iv">💧 點滴</a>
+<a href="#blood">🧪 酸鹼</a>
+<a href="#vital">⚖️ BMI/MAP</a>
+<a href="#peds">👶 小兒</a>
+<a href="#ob">📅 預產期</a>
+</div>
+</nav>
+
+<div class="container">
+<section id="burn" class="card">
+<h2>燒燙傷 (複選累加)</h2>
+<label>選取部位 (選一個加一個)</label>
+<select id="burnSelect" onchange="addTBSA()">
+<option value="0">-- 點此新增部位 --</option>
+<option value="9">頭頸部 (+9%)</option>
+<option value="18">軀幹正面 (+18%)</option>
+<option value="18">軀幹背面 (+18%)</option>
+<option value="9">單隻手臂 (+9%)</option>
+<option value="18">單隻大腿 (+18%)</option>
+<option value="1">生殖器 (+1%)</option>
+</select>
+<div class="flex-row">
+<div class="flex-item"><label>累計 TBSA (%)</label><input type="number" id="tbsaInput" value="0"></div>
+<div class="flex-item"><label>體重 (kg)</label><input type="number" id="bw" placeholder="kg"></div>
+</div>
+<button class="calc-btn" onclick="calcBurn()">執行計算</button>
+<button class="reset-btn" onclick="resetBurn()">清空歸零</button>
+<div class="result-box" id="rb">等待計算...</div>
+</section>
+
+<section id="iv" class="card">
+<h2>點滴流速計算</h2>
+<div class="flex-row">
+<div class="flex-item"><label>總量 (ml)</label><input type="number" id="ivv" placeholder="ml"></div>
+<div class="flex-item"><label>時間 (hr)</label><input type="number" id="ivh" placeholder="hr"></div>
+</div>
+<label>滴係數 (gtt/ml)</label>
+<select id="ivf"><option value="20">20 (普通)</option><option value="60">60 (精密)</option></select>
+<button class="calc-btn" onclick="ci()">執行計算</button>
+<div class="result-box" id="ri">等待計算...</div>
+</section>
+
+<section id="blood" class="card">
+<h2>血液酸鹼判讀</h2>
+<div class="flex-row">
+<div class="flex-item"><label>pH</label><input type="number" step="0.01" id="ph" placeholder="7.4"></div>
+<div class="flex-item"><label>PaCO2</label><input type="number" id="co2" placeholder="40"></div>
+<div class="flex-item"><label>HCO3</label><input type="number" id="hco3" placeholder="24"></div>
+</div>
+<button class="calc-btn" onclick="ca()">判讀</button>
+<div class="result-box" id="ra">等待判讀...</div>
+</section>
+
+<section id="vital" class="card">
+<h2>BMI / MAP</h2>
+<div class="flex-row">
+<div class="flex-item"><label>身高(cm)</label><input type="number" id="hit"></div>
+<div class="flex-item"><label>體重(kg)</label><input type="number" id="wet"></div>
+</div>
+<div class="flex-row">
+<div class="flex-item"><label>收縮壓</label><input type="number" id="sbp"></div>
+<div class="flex-item"><label>舒張壓</label><input type="number" id="dbp"></div>
+</div>
+<button class="calc-btn" onclick="cv()">執行計算</button>
+<div class="result-box" id="rv">等待計算...</div>
+</section>
+
+<section id="peds" class="card">
+<h2>小兒藥量 (Clark's)</h2>
+<div class="flex-row">
+<div class="flex-item"><label>兒童體重(kg)</label><input type="number" id="pw"></div>
+<div class="flex-item"><label>成人劑量(mg)</label><input type="number" id="ad"></div>
+</div>
+<button class="calc-btn" onclick="cp()">執行計算</button>
+<div class="result-box" id="rp">等待計算...</div>
+</section>
+
+<section id="ob" class="card">
+<h2>預產期計算</h2>
+<label>LMP (最後一次月經首日)</label>
+<input type="date" id="lmp" style="margin-bottom:10px;">
+<button class="calc-btn" onclick="coo()">執行計算</button>
+<div class="result-box" id="roob">等待計算...</div>
+</section>
+</div>
+
+<script>
+// 燒燙傷累加邏輯
+function addTBSA() {
+let s = document.getElementById('burnSelect');
+let i = document.getElementById('tbsaInput');
+if(s.value !== "0"){
+i.value = parseInt(i.value) + parseInt(s.value);
+s.value = "0"; // 重置下拉選單，方便下次選
+calcBurn(); // 自動更新結果
+}
+}
+function resetBurn() {
+document.getElementById('tbsaInput').value = 0;
+document.getElementById('rb').innerText = "已歸零";
+}
+function calcBurn() {
+let t = parseInt(document.getElementById('tbsaInput').value) || 0;
+let w = parseFloat(document.getElementById('bw').value);
+if(!w) { document.getElementById('rb').innerText = "請輸入體重"; return; }
+let total = 4 * w * t;
+document.getElementById('rb').innerHTML = `TBSA: ${t}%<br>24h 總補液: ${total} ml<br>前 8h 流速: ${total/2} ml (${(total/16).toFixed(1)} gtt/min)`;
+}
+
+// 點滴
+function ci(){
+let v=parseFloat(document.getElementById('ivv').value), h=parseFloat(document.getElementById('ivh').value), f=document.getElementById('ivf').value;
+if(v && h) document.getElementById('ri').innerHTML = `滴速: ${Math.round((v*f)/(h*60))} gtt/min<br>流速: ${Math.round(v/h)} ml/hr`;
+else document.getElementById('ri').innerText = "請輸入完整資料";
+}
+
+// 酸鹼
+function ca(){
+let p=parseFloat(document.getElementById('ph').value), c=parseFloat(document.getElementById('co2').value), h=parseFloat(document.getElementById('hco3').value);
+if(p && c && h){
+let r = (p<7.35)?"酸血症":(p>7.45)?"鹼血症":"正常pH";
+let type = (Math.abs(c-40) > Math.abs(h-24)*1.2)?"呼吸性":"代謝性";
+document.getElementById('ra').innerText = `判讀: ${r} / ${type}`;
+} else { document.getElementById('ra').innerText = "請填寫 pH, CO2, HCO3"; }
+}
+
+// BMI/MAP
+function cv(){
+let hi=parseFloat(document.getElementById('hit').value)/100, we=parseFloat(document.getElementById('wet').value), s=parseFloat(document.getElementById('sbp').value), d=parseFloat(document.getElementById('dbp').value);
+let r = "";
+if(hi && we) r += `BMI: ${(we/(hi*hi)).toFixed(1)}<br>`;
+if(s && d) r += `MAP: ${Math.round((s+2*d)/3)} mmHg`;
+document.getElementById('rv').innerHTML = r || "請填寫身高體重或血壓";
+}
+
+// 小兒
+function cp(){
+let w=parseFloat(document.getElementById('pw').value), d=parseFloat(document.getElementById('ad').value);
+if(w && d) document.getElementById('rp').innerText = `建議劑量: ${((w/70)*d).toFixed(2)} mg`;
+}
+
+// 預產期
+function coo(){
+let val = document.getElementById('lmp').value;
+if(val){
+let d = new Date(val);
+let edc = new Date(d); edc.setMonth(edc.getMonth()+9); edc.setDate(edc.getDate()+7);
+document.getElementById('roob').innerText = `預產期: ${edc.toLocaleDateString()}`;
+} else { document.getElementById('roob').innerText = "請選日期"; }
+}
+</script>
+</body>
+</html>
